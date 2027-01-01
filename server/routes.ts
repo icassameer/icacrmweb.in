@@ -2187,7 +2187,7 @@ Return ONLY valid JSON, no markdown, no explanation.`
 
       const isAdmin = req.user!.role === "AGENCY_ADMIN";
       const agency = await storage.getAgencyByCode(agencyCode);
-      const [events, followUps, rcList] = await Promise.all([
+      const [events, followUps, rcList, rcLeads] = await Promise.all([
         storage.getCalendarEvents(agencyCode, from, to),
         storage.getFollowUpsBetween(
           agencyCode,
@@ -2196,7 +2196,15 @@ Return ONLY valid JSON, no markdown, no explanation.`
           isAdmin ? undefined : req.user!.id,
         ),
         agency && agency.plan !== "BASIC" ? storage.getLatestRcRecords(agencyCode) : Promise.resolve([]),
+        agency && agency.plan !== "BASIC" ? storage.getRcLeads(agencyCode, isAdmin ? undefined : req.user!.id) : Promise.resolve([]),
       ]);
+
+      // RC records often have no mobile number, so fall back to the lead made from that vehicle
+      const leadPhones = new Map<string, string>();
+      for (const l of rcLeads) {
+        const rcNumber = l.remarks?.match(/\bRC:\s*([A-Z0-9]+)/i)?.[1].toUpperCase();
+        if (rcNumber && !leadPhones.has(rcNumber)) leadPhones.set(rcNumber, l.phone);
+      }
 
       const items: any[] = events.map((e) => ({
         id: e.id, kind: "EVENT", date: e.eventDate, time: e.eventTime, title: e.title,
@@ -2212,11 +2220,13 @@ Return ONLY valid JSON, no markdown, no explanation.`
         const data = rc.rcData as any;
         const expiry = parseRcDate(data?.insurance_details?.insurance_valid_upto);
         if (!expiry || expiry < from || expiry > to) continue;
+        const rcPhone = data?.owner_details?.mobile || null;
+        const leadPhone = rcPhone ? null : leadPhones.get(rc.rcNumber.toUpperCase()) || null;
         const vehicle = [data?.vehicle_details?.maker, data?.vehicle_details?.model].filter(Boolean).join(" ");
         items.push({
           id: `rc-${rc.id}`, kind: "INSURANCE", date: expiry, time: null,
           title: `Insurance expires: ${rc.rcNumber}`, location: null, notes: null,
-          vehicle, owner: data?.owner_details?.name || null, phone: data?.owner_details?.mobile || null,
+          vehicle, owner: data?.owner_details?.name || null, phone: rcPhone || leadPhone, phoneFromLead: !!leadPhone,
           insurer: data?.insurance_details?.insurance_company || null,
         });
       }

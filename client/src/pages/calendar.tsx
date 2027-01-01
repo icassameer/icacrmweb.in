@@ -24,6 +24,7 @@ interface CalendarItem {
   notes?: string | null;
   canEdit?: boolean;
   phone?: string | null;
+  phoneFromLead?: boolean;
   service?: string | null;
   vehicle?: string | null;
   owner?: string | null;
@@ -353,8 +354,8 @@ function CalendarView() {
                 {detail.location && <p className="flex gap-2"><MapPin className="w-4 h-4 mt-0.5 shrink-0" />{detail.location}</p>}
                 {detail.owner && <p>Owner: {detail.owner}</p>}
                 {detail.phone ? (
-                  <p>Contact: <a href={`tel:${detail.phone}`} className="inline-flex items-center gap-1 font-medium underline underline-offset-4"><Phone className="w-4 h-4" />{detail.phone}</a></p>
-                ) : detail.kind === "INSURANCE" && <p>Contact: Not available in RC record</p>}
+                  <p>Contact: <a href={`tel:${detail.phone}`} className="inline-flex items-center gap-1 font-medium underline underline-offset-4"><Phone className="w-4 h-4" />{detail.phone}</a>{detail.phoneFromLead && " (from Leads)"}</p>
+                ) : detail.kind === "INSURANCE" && <p>Contact: Not available</p>}
                 {detail.vehicle && <p>Vehicle: {detail.vehicle}</p>}
                 {detail.insurer && <p>Insurer: {detail.insurer}</p>}
                 {detail.service && <p>Service: {detail.service}</p>}

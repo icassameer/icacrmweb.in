@@ -106,6 +106,7 @@ export interface IStorage {
   deleteCalendarEvent(id: string): Promise<void>;
   getFollowUpsBetween(agencyCode: string, from: Date, to: Date, teamLeaderId?: string): Promise<Lead[]>;
   getLatestRcRecords(agencyCode: string): Promise<RcRecord[]>;
+  getRcLeads(agencyCode: string, teamLeaderId?: string): Promise<{ phone: string; remarks: string | null }[]>;
   // v9.4 — Attendance
   punchIn(data: InsertAttendance): Promise<Attendance>;
   getTodayAttendance(userId: string, date: string): Promise<Attendance | undefined>;
@@ -851,6 +852,14 @@ export class DatabaseStorage implements IStorage {
     ];
     if (teamLeaderId) conditions.push(eq(leads.teamLeaderId, teamLeaderId));
     return db.select().from(leads).where(and(...conditions)).orderBy(asc(leads.followUpDate));
+  }
+
+  // Leads that carry "RC: <number>" in remarks (written by "Add as Lead" on RC Lookup), newest first
+  async getRcLeads(agencyCode: string, teamLeaderId?: string): Promise<{ phone: string; remarks: string | null }[]> {
+    const conditions = [eq(leads.agencyCode, agencyCode), ilike(leads.remarks, "%RC:%")];
+    if (teamLeaderId) conditions.push(eq(leads.teamLeaderId, teamLeaderId));
+    return db.select({ phone: leads.phone, remarks: leads.remarks }).from(leads)
+      .where(and(...conditions)).orderBy(desc(leads.createdAt));
   }
 
   // Newest saved record per vehicle, so a re-checked RC shows only its current expiry
