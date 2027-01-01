@@ -31,6 +31,7 @@ Last updated: 2026-10-19. This file mirrors Claude Code's workspace memory on th
 ## Operations log
 | Date | Event |
 |---|---|
+| 2027-01-01 | Calendar opened to Tele Callers on ICA and APLM. Admin and Team Leaders see all insurance expiries with contact numbers (Team Leaders assign leads, so the owner wants them to see everything). Tele Callers see only vehicles of leads assigned to them. Follow-ups: Admin all, Team Leader own team, Tele Caller own. |
 | 2027-01-01 | Added the Calendar tab (month view and list: agency events, lead follow-ups, RC insurance expiries, fixed holidays). RC Lookup is now a tab inside it. New table `calendar_events`, created with `script/sql/2027-01-calendar-events.sql`. Surepass returns no mobile numbers, so insurance expiries show the phone of the lead whose remarks contain `RC: <number>`. Deployed to ICA, then ported and deployed to APLM (`78060ad`). |
 | 2026-10-19 | Rewrote `deploy.sh` (safe one-command deploy with rollback). Bot requests (malformed URLs, bad JSON, foreign origins) now get 400/403 and no longer fill the error log. Confirmed SSL auto-renewal works. |
 | 2026-10-19 | Fixed `/api/addons/balance`. Its validation rejected hyphenated agency codes, so the add-on balance never loaded. It now accepts them, requires login, and only returns the user's own agency. Deployed, committed and pushed. |
