@@ -45,5 +45,5 @@ Built exclusively for **Indian insurance agencies**. A white-label fork, **APLM 
 
 ## Docs
 - `docs/claude-project-knowledge.md`: project overview, operations log and open follow-ups. Update it, newest first, after significant changes or incidents.
-- `ICA_CRM_SOP_v9_8_5.docx`: the standard operating procedure for how the CRM is used.
+- `ICA_CRM_SOP_v9_9_0.docx`: the standard operating procedure for how the CRM is used.
 - `README.md`: general readme.

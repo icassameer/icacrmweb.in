@@ -31,6 +31,7 @@ Last updated: 2026-10-19. This file mirrors Claude Code's workspace memory on th
 ## Operations log
 | Date | Event |
 |---|---|
+| 2027-01-01 | README and SOP updated to v9.9.0 (Calendar, converted-lead lock, user-delete check, APLM sync and deploy steps). The README now lists env variable names only. |
 | 2027-01-01 | ICA and APLM: only the Agency Admin can delete converted leads (other leads: Team Leaders only). Deleting a user is refused while leads are assigned to them, and never deletes leads. Master Admin has a Calendar: agency subscription end dates, agency events, RC insurance expiries, holidays, and private events stored under agency code `PLATFORM`; no lead data. APLM has no Master Admin user yet. APLM's plan page and email now show its real RC limits (1,200/year ENTERPRISE, 600/year PRO). |
 | 2027-01-01 | Converted leads are locked on ICA and APLM: only the Agency Admin can change their status (server check in `PATCH /api/leads/:id`, disabled Status box in the form). The 10-month move to RENEWAL still runs and unlocks the lead. |
 | 2027-01-01 | Calendar opened to Tele Callers on ICA and APLM. Admin and Team Leaders see all insurance expiries with contact numbers (Team Leaders assign leads, so the owner wants them to see everything). Tele Callers see only vehicles of leads assigned to them. Follow-ups: Admin all, Team Leader own team, Tele Caller own. |

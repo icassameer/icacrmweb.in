@@ -18,14 +18,14 @@
 | **Branch** | `master` |
 | **Server IP** | 203.174.22.119 |
 | **Server Name** | crmicawebin (HostBet) |
-| **SSH** | `ssh root@203.174.22.119` (port 22) |
-| **Root Password** | Icacrm@321 |
+| **SSH** | `ssh -p 2222 root@203.174.22.119` |
+| **Passwords** | Never stored in this file. Ask Sameer. |
 | **Working Dir** | /var/www/ica-crm |
 | **Website Dir** | /var/www/icaweb-in |
 | **OS** | Ubuntu 24.04 LTS |
 | **Plan** | Micro — 2 vCPU, 4GB RAM, 40GB NVMe + 1GB Swap |
 | **Support Portal** | https://clients.hostbet.in/ |
-| **Current Version** | v9.8.5 |
+| **Current Version** | v9.9.0 |
 
 ---
 
@@ -36,31 +36,25 @@
 | **Engine** | PostgreSQL 16 |
 | **Database** | ica_crm |
 | **User** | postgres |
-| **Password** | Admin@1234 |
-| **URL** | postgresql://postgres:Admin@1234@localhost:5432/ica_crm |
+| **Password / URL** | In `DATABASE_URL` in the server `.env` only |
 | **ORM** | Drizzle ORM |
 
 ---
 
 ## ⚙️ Server .env
 
-```
-SESSION_SECRET=IcaCrm@SecretKey2024@Sameer@321@ICA@CRM@SECURE
-DATABASE_URL=postgresql://postgres:Admin@1234@localhost:5432/ica_crm
-OPENAI_API_KEY=<real key added>
-ANTHROPIC_API_KEY=<real key added — Claude Haiku + Sonnet>
-NODE_ENV=production
-ALLOWED_ORIGINS=https://crm.icaweb.in,https://icaweb.in,https://www.icaweb.in
-RESEND_API_KEY=<active — domain icaweb.in verified>
-FROM_EMAIL=support@icaweb.in
-FROM_NAME=ICA Team
-RC_API_KEY=<Surepass production key — LIVE>
-RC_API_URL=https://kyc-api.surepass.io/api/v1/rc/rc-full
-RAZORPAY_KEY_ID=<live key>
-RAZORPAY_KEY_SECRET=<live secret>
-ADDON_WEBHOOK_SECRET=<addon webhook secret from Razorpay>
-SARVAM_API_KEY=<active>
-```
+Values live only in `/var/www/ica-crm/.env` on the server. Never commit them.
+
+| Variable | Used for |
+|----------|----------|
+| `SESSION_SECRET` | Signing logins |
+| `DATABASE_URL` | PostgreSQL connection |
+| `CROSS_DB_URL` | Shared RC cache with APLM |
+| `NODE_ENV`, `ALLOWED_ORIGINS` | App mode and allowed sites |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `SARVAM_API_KEY` | AI features |
+| `RESEND_API_KEY`, `FROM_EMAIL`, `FROM_NAME` | Email |
+| `RC_API_KEY`, `RC_API_URL` | RC Lookup (Surepass) |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `ADDON_WEBHOOK_SECRET` | Payments |
 
 ---
 
@@ -86,10 +80,10 @@ SARVAM_API_KEY=<active>
 
 | Role | Access |
 |------|--------|
-| MASTER_ADMIN | Full system — all agencies, users, plans, upgrade approvals, subscription management, payment history, activate subscriptions, send prospect emails |
-| AGENCY_ADMIN | Own agency — leads (all), users, AI Proceeding, RC lookup, reports, plan upgrades, AI Tools (PRO+), addon credits, office location, commission settings, attendance, assign TL to telecallers |
-| TEAM_LEADER | Own team only — leads (their team), their telecallers, team performance, team attendance, team commission grouped view, assign leads |
-| TELE_CALLER | Own assigned leads (default: NEW filter) — update status/remarks, Polish with AI, WhatsApp, punch in/out attendance, own commissions |
+| MASTER_ADMIN | Full system — all agencies, users, plans, upgrade approvals, subscription management, payment history, activate subscriptions, send prospect emails, platform Calendar (subscription end dates, RC expiries, private events; no customer leads) |
+| AGENCY_ADMIN | Own agency — leads (all), users, AI Proceeding, RC lookup, reports, plan upgrades, AI Tools (PRO+), addon credits, office location, commission settings, attendance, assign TL to telecallers, Calendar (everything in the agency). Only role that can change the status of a converted lead or delete it |
+| TEAM_LEADER | Own team only — leads (their team), their telecallers, team performance, team attendance, team commission grouped view, assign leads, edit lead name/phone. In Calendar and RC Lookup: all vehicles of the agency |
+| TELE_CALLER | Own assigned leads (default: NEW filter) — update status/remarks, Polish with AI, WhatsApp, punch in/out attendance, own commissions, Calendar (own leads only) |
 
 > TEAM_LEADER is the **only** role that can assign leads to telecallers.
 > Each telecaller belongs to exactly **one** Team Leader — set by Agency Admin via pencil icon.
@@ -113,6 +107,35 @@ SARVAM_API_KEY=<active>
 
 ---
 
+## 📅 Calendar
+
+Month view plus a list. RC Lookup is a tab inside it for Agency Admin and Team Leader.
+
+| Shown | Master Admin | Agency Admin | Team Leader | Telecaller |
+|-------|:-:|:-:|:-:|:-:|
+| Agency events | All, view only | All | All | All |
+| Lead follow-ups | No | All | Own team | Own leads |
+| Insurance expiries (RC) | All agencies, no lead phone | All | All | Vehicles of own leads |
+| Agency subscription end dates | Yes | No | No | No |
+| Fixed holidays | Yes | Yes | Yes | Yes |
+| Edit or delete events | Own (private) | Any in agency | Own | Own |
+
+- Surepass returns no mobile numbers. The contact number comes from the lead whose remarks contain `RC: <number>`, which "Add as Lead" writes. Do not remove that text. Without a matching lead it says "Not available".
+- Insurance expiries need the PRO or ENTERPRISE plan.
+- Festivals that move each year (Diwali, Eid) are added as events.
+
+---
+
+## 🔒 Converted Leads & User Deletion
+
+- A lead can be marked CONVERTED only when a service is selected.
+- Once CONVERTED, only the Agency Admin can change the status or delete the lead. Others can still edit remarks and Team Leaders can reassign it.
+- Changing the status away from CONVERTED deletes that lead's commission record.
+- After 10 months a converted lead moves to RENEWAL automatically and is unlocked.
+- A user who still has assigned leads cannot be deleted. Reassign the leads first, or deactivate the user.
+
+---
+
 ## ✅ RC Lookup — LIVE
 
 RC Lookup is fully live using Surepass production API.
@@ -124,8 +147,9 @@ RC Lookup is fully live using Surepass production API.
 | **Account** | ica.ssameer_152413@surepass.io |
 | **Key expiry** | 2026-05-02 (sandbox token in console) |
 | **Data stored** | vehicle_details, owner_details, insurance_details, tax_details, pucc_details |
-| **Sort order** | Nearest insurance expiry first |
-| **Cache** | 24-hour cache — same RC number won't call API again within 24h |
+| **Sort order** | Expired first (most recent at top), then soonest to expire |
+| **Cache** | 7-day cache, shared between ICA and APLM — same RC number won't call the API again within 7 days |
+| **Limits** | ICA: PRO 50/month, ENTERPRISE 200/month. APLM: PRO 600/year, ENTERPRISE 1,200/year |
 
 ### Adding RC Key to new environment
 ```bash
@@ -176,30 +200,27 @@ Step 12 — Renewal: pay on icaweb.in with agency code, auto-activates
 | **CRM URL** | https://crm.aplmsales.com LIVE |
 | **GitHub** | https://github.com/icassameer/aplm |
 | **Working Dir** | /var/www/aplm-crm |
-| **PM2** | id 8, port 5001, fork mode |
+| **PM2** | `aplm-crm`, port 5001, fork mode |
 | **Database** | aplm_crm (separate) |
 | **Agency Admin** | Ram_mane (Parshuram Mane) — APLM-001 — ENTERPRISE |
 | **Team Leaders** | Rekha Ramesh Rudroj, P Mane (Pmane@aplmsales.com) |
-| **Current Version** | v9.8.4 (RC Lookup sync pending) |
+| **Current Version** | Same features as ICA v9.9.0 |
+| **RC limit** | 1,200/year on ENTERPRISE (600/year on PRO) |
+| **Master Admin** | None |
 | **WhatsApp** | APLM Team — +91 8830242124 |
 
 ### Syncing ICA to APLM
-```bash
-# Always diff first before copying
-diff /var/www/ica-crm/client/src/pages/<file>.tsx /var/www/aplm-crm/client/src/pages/<file>.tsx
 
-cp /var/www/ica-crm/server/routes.ts /var/www/aplm-crm/server/routes.ts
-cp /var/www/ica-crm/server/storage.ts /var/www/aplm-crm/server/storage.ts
-cp /var/www/ica-crm/shared/schema.ts /var/www/aplm-crm/shared/schema.ts
-cd /var/www/aplm-crm && npm run db:push && npm run build && pm2 restart aplm-crm
+Test on ICA first. Then move only the changed lines, never whole files:
+
+```bash
+git -C /var/www/ica-crm diff <old-commit> <new-commit> > /tmp/sync.patch
+cd /var/www/aplm-crm && git apply --check /tmp/sync.patch   # must pass before you go on
+git apply /tmp/sync.patch && git diff                       # review every line
 ```
 
-DO NOT copy: login.tsx (APLM has own logo), app-sidebar.tsx (APLM has own branding)
-
-### APLM Pending
-- Add RC_API_KEY and RC_API_URL to /var/www/aplm-crm/.env
-- Sync rc-lookup.tsx from ICA
-- Rebuild APLM
+**Never copy** `login.tsx`, `app-sidebar.tsx` (APLM branding) or `server/routes.ts` (APLM's own RC limits).
+**Do not use** `npm run db:push`. Run the matching file in `script/sql/` instead.
 
 ---
 
@@ -236,16 +257,17 @@ DO NOT copy: login.tsx (APLM has own logo), app-sidebar.tsx (APLM has own brandi
 ## Common Server Commands
 
 ```bash
-ssh root@203.174.22.119
+ssh -p 2222 root@203.174.22.119
 cd /var/www/ica-crm
 pm2 status
 pm2 logs ica-crm --lines 50 --nostream
 
-# Deploy ICA CRM
-git pull origin master && npm run build && pm2 restart ica-crm --update-env
+# Deploy ICA CRM (builds, restarts, health-checks, rolls back on failure)
+cd /var/www/ica-crm && ./deploy.sh
 
-# Deploy APLM CRM
-cd /var/www/aplm-crm && npm run build && pm2 restart aplm-crm --update-env
+# Deploy APLM CRM (no deploy.sh: back up the build first)
+cd /var/www/aplm-crm && cp -a dist /var/backups/aplm-crm-dist-$(date +%F-%H%M)
+npm run build && pm2 restart aplm-crm && pm2 logs aplm-crm --lines 20 --nostream
 
 # DB checks
 psql -U postgres -h localhost -d ica_crm -c "SELECT name, agency_code, plan, subscription_status FROM agencies;"
@@ -275,6 +297,8 @@ git tag -a vX.X.X -m "Description" && git push origin vX.X.X
 | Login page | client/src/pages/login.tsx |
 | Leads page | client/src/pages/leads.tsx |
 | Dashboard | client/src/pages/dashboard.tsx |
+| Calendar | client/src/pages/calendar.tsx |
+| Database scripts | script/sql/ |
 | RC Lookup | client/src/pages/rc-lookup.tsx |
 | Attendance page | client/src/pages/attendance.tsx |
 | Commission page | client/src/pages/commission.tsx |
@@ -297,7 +321,10 @@ git tag -a vX.X.X -m "Description" && git push origin vX.X.X
 | 502 Bad Gateway | curl http://localhost:5000/api/auth/me — rebuild if fails |
 | TL sees no leads | UPDATE leads SET team_leader_id = users.team_leader_id FROM users WHERE leads.assigned_to = users.id AND users.team_leader_id IS NOT NULL |
 | RC Lookup not working | Check RC_API_KEY + RC_API_URL in .env then pm2 restart ica-crm --update-env |
-| RC shows old data | 24h cache — delete from rc_records table to force fresh lookup |
+| RC shows old data | 7-day cache — delete from rc_records table to force fresh lookup |
+| Calendar says "Contact: Not available" | No lead has `RC: <number>` in its remarks. Agency Admin: RC Lookup, then Add as Lead |
+| Status box is greyed out | The lead is converted. Only the Agency Admin can change it |
+| Cannot delete a user | They still have leads. Reassign them, or deactivate the user |
 | Session expired | Normal — user logged in elsewhere. Re-login required. |
 | Punch-in blocked | Check office location set by Agency Admin |
 | Commission not created | Check lead has assignedTo + CONVERTED status + service assigned |
@@ -311,6 +338,11 @@ git tag -a vX.X.X -m "Description" && git push origin vX.X.X
 
 | Tag | Date | Description |
 |-----|------|-------------|
+| `v9.9.0` | Jan 1, 2027 | Calendar for all roles, contact numbers from leads, converted-lead lock, user-delete check |
+| (untagged) | Apr–Oct 2026 | RENEWAL status, login block on expired subscription, AI Proceeding fixes, month-wise RC history, safe deploy.sh |
+| `v9.8.11` | Apr 8, 2026 | CONVERTED needs a service |
+| `v9.8.8`–`v9.8.10` | Apr 7, 2026 | 7-day RC cache shared with APLM |
+| `v9.8.6`–`v9.8.7` | Apr 6, 2026 | RC Lookup: Add as Lead and WhatsApp button |
 | `v9.8.5` | Apr 6, 2026 | RC Lookup LIVE — Surepass production API, persistence fix |
 | `v9.8.4` | Apr 6, 2026 | Dashboard chart fix — remove CONTACTED/In Progress, 4 clean statuses |
 | `v9.8.3` | Apr 6, 2026 | RC lookup response transform, sort by insurance expiry |
@@ -334,25 +366,17 @@ git tag -a vX.X.X -m "Description" && git push origin vX.X.X
 
 | Task | Priority |
 |------|----------|
-| Sync RC Lookup to APLM (rc-lookup.tsx + .env keys) | HIGH |
 | Build aplmsales.com marketing website | HIGH |
-| Automated weekly DB backup | MEDIUM |
 | Verify aplmsales.com domain in Resend | MEDIUM |
 | Auto-reply support@icaweb.in (ImprovMX) | MEDIUM |
 | Sarvam Batch API upgrade (60-min files + diarization) | LOW |
 
 ---
 
-## Demo Agency Credentials (ICA-N9ZYQZ)
+## Demo Logins
 
-| Role | Username | Password |
-|------|----------|----------|
-| Agency Admin | Sam | existing |
-| Team Leader 1 | rahul.sharma | Demo@1234 |
-| Team Leader 2 | priya.verma | Demo@1234 |
-| Telecaller 1-4 | amit.kumar, sunita.patil, ravi.desai, meena.joshi | Demo@1234 |
-| Telecaller 5-8 | vijay.singh, kavita.rao, deepak.nair, anjali.mehta | Demo@1234 |
+Not stored here. Ask Sameer.
 
 ---
 
-*Last updated: April 6, 2026 | v9.8.5 | Sameer Bagwan | ICA — Innovation, Consulting & Automation*
+*Last updated: January 1, 2027 | v9.9.0 | Sameer Bagwan | ICA — Innovation, Consulting & Automation*
