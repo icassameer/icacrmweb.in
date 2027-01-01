@@ -43,7 +43,7 @@ Last updated: 2026-10-19. This file mirrors Claude Code's workspace memory on th
 
 ## Business context
 - Target market: Indian insurance agencies. Planned pricing range is ₹2,500–₹12,000.
-- APLM CRM is a white-label fork for client APLM (Ashutosh Sales and Marketing Pvt. Ltd.) with its own branding and an RC limit of 100/month on ENTERPRISE.
+- APLM CRM is a white-label fork for client APLM (Ashutosh Sales and Marketing Pvt. Ltd.) with its own branding and an RC limit of 1,200/year on ENTERPRISE (600/year on PRO).
 - Sales process: telecallers only book demos. Sam runs demos and closes deals. The Sales Executive never offers discounts on their own.
 - RC lookup provider: Surepass (rc-full endpoint).
 - Azure migration is deferred until there are about 10+ agency clients or enterprise uptime needs.
